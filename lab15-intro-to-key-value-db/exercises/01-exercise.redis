@@ -1,0 +1,121 @@
+# ============================================
+# Lab 15: Redis Exercises
+# ============================================
+# วิธีใช้: คัดลอกคำสั่งไปวางใน redis-cli หรือ RedisInsight ทีละคำสั่ง
+# Usage: Copy and paste commands into redis-cli or RedisInsight one at a time
+
+# === 1. String Operations ===
+# 1.1 อ่าน session ของ user 1001
+# GET session:user:1001
+
+# 1.2 ดูเวลาที่เหลือของ session (TTL)
+# TTL session:user:1001
+
+# 1.3 เพิ่ม page view counter
+# INCR stats:page_views:homepage
+
+# 1.4 เพิ่ม page view ทีละ 10
+# INCRBY stats:page_views:homepage 10
+
+# 1.5 ตั้ง cache ใหม่พร้อม TTL 60 วินาที
+# SET cache:product:4 '{"id":4,"name":"MacBook Air","price":42900}' EX 60
+
+# === 2. Hash Operations ===
+# 2.1 ดูข้อมูล user ทั้งหมด
+# HGETALL user:1001
+
+# 2.2 ดูเฉพาะ field ที่ต้องการ
+# HGET user:1001 email
+
+# 2.3 เพิ่ม loginCount
+# HINCRBY user:1001 loginCount 1
+
+# 2.4 เพิ่ม field ใหม่
+# HSET user:1001 lastLogin "2024-03-10T15:00:00Z"
+
+# 2.5 ดู field ทั้งหมดของ hash
+# HKEYS user:1001
+
+# === 3. List Operations ===
+# 3.1 ดูคิว orders ทั้งหมด
+# LRANGE queue:orders 0 -1
+
+# 3.2 ดึง order จากคิว (dequeue - process order)
+# LPOP queue:orders
+
+# 3.3 เพิ่ม order ใหม่เข้าคิว (enqueue)
+# RPUSH queue:orders '{"orderId":1005,"userId":1002,"total":42900,"status":"pending"}'
+
+# 3.4 ดูความยาวคิว
+# LLEN queue:orders
+
+# 3.5 ดู activity feed ล่าสุด 5 รายการ
+# LRANGE feed:user:1001 0 4
+
+# === 4. Set Operations ===
+# 4.1 ดู tags ของ product
+# SMEMBERS tags:product:1
+
+# 4.2 หา tags ที่เหมือนกันของ 2 products (INTERSECTION)
+# SINTER tags:product:1 tags:product:2
+
+# 4.3 หา tags ทั้งหมดของ 2 products (UNION)
+# SUNION tags:product:1 tags:product:2
+
+# 4.4 หา tags ที่ product:1 มีแต่ product:2 ไม่มี (DIFFERENCE)
+# SDIFF tags:product:1 tags:product:2
+
+# 4.5 เช็คว่า user online อยู่ไหม
+# SISMEMBER online:users user:1001
+
+# 4.6 นับจำนวน online users
+# SCARD online:users
+
+# === 5. Sorted Set Operations ===
+# 5.1 ดู top 3 buyers
+# ZREVRANGE leaderboard:top_buyers 0 2 WITHSCORES
+
+# 5.2 ดูอันดับของ user
+# ZREVRANK leaderboard:top_buyers user:1004
+
+# 5.3 เพิ่มยอดซื้อ
+# ZINCRBY leaderboard:top_buyers 5000 user:1002
+
+# 5.4 ดู trending products
+# ZREVRANGE trending:products 0 -1 WITHSCORES
+
+# 5.5 หาสินค้าที่มี trending score 100-200
+# ZRANGEBYSCORE trending:products 100 200 WITHSCORES
+
+# === 6. TTL & Expiry ===
+# 6.1 ตั้ง TTL ให้ key ที่มีอยู่แล้ว
+# EXPIRE cache:product:1 120
+
+# 6.2 ลบ TTL (ทำให้ key ไม่หมดอายุ)
+# PERSIST cache:product:1
+
+# 6.3 ดูเวลาที่เหลือ
+# TTL cache:product:1
+
+# === 7. Pub/Sub (เปิด 2 terminal) ===
+# Terminal 1 - Subscribe:
+# SUBSCRIBE notifications:orders
+
+# Terminal 2 - Publish:
+# PUBLISH notifications:orders '{"orderId":1005,"event":"order_placed"}'
+
+# === 8. Use Case: Caching Layer ===
+# สมมติว่ามี PostgreSQL เป็น primary database
+# Redis ทำหน้าที่เป็น cache layer
+#
+# Pattern: Cache-Aside
+# 1. App ขอข้อมูล -> เช็ค Redis ก่อน
+# 2. ถ้ามี (cache hit) -> return จาก Redis
+# 3. ถ้าไม่มี (cache miss) -> query PostgreSQL -> เก็บใน Redis -> return
+#
+# ลองจำลอง:
+# GET cache:product:999
+# (ได้ nil = cache miss -> ต้อง query จาก PostgreSQL)
+# SET cache:product:999 '{"id":999,"name":"New Product","price":1990}' EX 300
+# GET cache:product:999
+# (ได้ data = cache hit!)

@@ -1,0 +1,59 @@
+# ============================================
+# Lab 15: Seed Data for Redis
+# ============================================
+# วิธีใช้: คัดลอกคำสั่งเหล่านี้ไปวางใน redis-cli หรือ RedisInsight
+# Usage: Copy and paste these commands into redis-cli or RedisInsight
+
+# === String: Session data ===
+SET session:user:1001 '{"userId":1001,"username":"somchai","role":"admin","loginAt":"2024-03-10T10:00:00Z"}' EX 3600
+SET session:user:1002 '{"userId":1002,"username":"somying","role":"customer","loginAt":"2024-03-10T10:05:00Z"}' EX 3600
+SET session:user:1003 '{"userId":1003,"username":"wichai","role":"customer","loginAt":"2024-03-10T10:10:00Z"}' EX 3600
+
+# === String: Cache ===
+SET cache:product:1 '{"id":1,"name":"iPhone 15","price":35900,"stock":50}' EX 300
+SET cache:product:2 '{"id":2,"name":"Samsung Galaxy S24","price":29900,"stock":30}' EX 300
+SET cache:product:3 '{"id":3,"name":"AirPods Pro","price":8990,"stock":100}' EX 300
+
+# === String: Counter ===
+SET stats:page_views:homepage 0
+SET stats:page_views:products 0
+
+# === Hash: User profiles ===
+HSET user:1001 username somchai email somchai@example.com name "สมชาย" role admin loginCount 42
+HSET user:1002 username somying email somying@example.com name "สมหญิง" role customer loginCount 15
+HSET user:1003 username wichai email wichai@example.com name "วิชัย" role customer loginCount 28
+HSET user:1004 username nida email nida@example.com name "นิดา" role customer loginCount 7
+HSET user:1005 username manee email manee@example.com name "มานี" role seller loginCount 33
+
+# === List: Recent orders (queue) ===
+RPUSH queue:orders '{"orderId":1001,"userId":1001,"total":35900,"status":"pending"}'
+RPUSH queue:orders '{"orderId":1002,"userId":1002,"total":8990,"status":"pending"}'
+RPUSH queue:orders '{"orderId":1003,"userId":1003,"total":29900,"status":"pending"}'
+RPUSH queue:orders '{"orderId":1004,"userId":1001,"total":15980,"status":"pending"}'
+
+# === List: Activity feed ===
+LPUSH feed:user:1001 '{"action":"purchase","product":"iPhone 15","time":"2024-03-10T10:30:00Z"}'
+LPUSH feed:user:1001 '{"action":"review","product":"AirPods Pro","time":"2024-03-10T11:00:00Z"}'
+LPUSH feed:user:1001 '{"action":"purchase","product":"MacBook Air","time":"2024-03-10T14:00:00Z"}'
+
+# === Set: Product tags ===
+SADD tags:product:1 smartphone apple premium 5g flagship
+SADD tags:product:2 smartphone samsung premium 5g android
+SADD tags:product:3 audio apple wireless bluetooth premium
+
+# === Set: Online users ===
+SADD online:users user:1001 user:1002 user:1003
+
+# === Sorted Set: Leaderboard ===
+ZADD leaderboard:top_buyers 35900 user:1001
+ZADD leaderboard:top_buyers 8990 user:1002
+ZADD leaderboard:top_buyers 29900 user:1003
+ZADD leaderboard:top_buyers 45890 user:1004
+ZADD leaderboard:top_buyers 12980 user:1005
+
+# === Sorted Set: Product search scores ===
+ZADD trending:products 150 "iPhone 15"
+ZADD trending:products 120 "Samsung Galaxy S24"
+ZADD trending:products 200 "AirPods Pro"
+ZADD trending:products 80 "MacBook Air"
+ZADD trending:products 95 "iPad Air"

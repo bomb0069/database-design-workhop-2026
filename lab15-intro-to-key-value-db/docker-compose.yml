@@ -1,0 +1,44 @@
+services:
+  redis:
+    image: redis:7
+    container_name: lab15-redis
+    command: redis-server --requirepass workshop
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./init:/data
+      - redis-data:/data/redis
+    networks:
+      - workshop-network
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    container_name: lab15-redisinsight
+    ports:
+      - "5540:5540"
+    networks:
+      - workshop-network
+    depends_on:
+      - redis
+
+  postgres:
+    image: postgres:17
+    container_name: lab15-postgres
+    environment:
+      POSTGRES_USER: workshop
+      POSTGRES_PASSWORD: workshop
+      POSTGRES_DB: workshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - workshop-network
+
+volumes:
+  redis-data:
+  postgres-data:
+
+networks:
+  workshop-network:
+    driver: bridge

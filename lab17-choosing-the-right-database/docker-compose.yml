@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: lab17-postgres
+    environment:
+      POSTGRES_USER: workshop
+      POSTGRES_PASSWORD: workshop
+      POSTGRES_DB: workshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/postgres:/docker-entrypoint-initdb.d
+    networks:
+      - workshop-network
+
+  mongodb:
+    image: mongo:7
+    container_name: lab17-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: workshop
+      MONGO_INITDB_ROOT_PASSWORD: workshop
+      MONGO_INITDB_DATABASE: workshop
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./init/mongo:/docker-entrypoint-initdb.d
+    networks:
+      - workshop-network
+
+  redis:
+    image: redis:7
+    container_name: lab17-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - workshop-network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: lab17-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@workshop.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - workshop-network
+
+  mongo-express:
+    image: mongo-express
+    container_name: lab17-mongo-express
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://workshop:workshop@mongodb:27017/workshop?authSource=admin
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongodb
+    networks:
+      - workshop-network
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    container_name: lab17-redisinsight
+    ports:
+      - "5540:5540"
+    depends_on:
+      - redis
+    networks:
+      - workshop-network
+
+volumes:
+  postgres_data:
+  mongo_data:
+  redis_data:
+
+networks:
+  workshop-network:
+    driver: bridge

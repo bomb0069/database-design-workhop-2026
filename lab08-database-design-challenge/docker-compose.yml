@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17
+    container_name: lab08-postgres
+    environment:
+      POSTGRES_USER: workshop
+      POSTGRES_PASSWORD: workshop
+      POSTGRES_DB: workshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init:/docker-entrypoint-initdb.d
+      - lab08-data:/var/lib/postgresql/data
+    networks:
+      - workshop-network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: lab08-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@workshop.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+      - workshop-network
+
+volumes:
+  lab08-data:
+
+networks:
+  workshop-network:
+    driver: bridge

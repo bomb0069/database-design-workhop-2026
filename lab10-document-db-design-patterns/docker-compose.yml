@@ -1,0 +1,36 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: lab10-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: workshop
+      MONGO_INITDB_ROOT_PASSWORD: workshop
+      MONGO_INITDB_DATABASE: workshop
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ./init:/docker-entrypoint-initdb.d
+    networks:
+      - workshop-network
+
+  mongo-express:
+    image: mongo-express
+    container_name: lab10-mongo-express
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://workshop:workshop@mongodb:27017/workshop?authSource=admin
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongodb
+    networks:
+      - workshop-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  workshop-network:
+    driver: bridge

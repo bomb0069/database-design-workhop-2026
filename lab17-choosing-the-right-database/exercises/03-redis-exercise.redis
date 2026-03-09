@@ -1,0 +1,195 @@
+# ============================================================
+# Lab 17: Choosing the Right Database
+# Exercise 3: Redis - Caching, Sessions, Real-time
+# ============================================================
+# Redis ใช้สำหรับข้อมูลที่ต้องการ:
+#   - ความเร็วสูงสุด (sub-millisecond)
+#   - TTL (ข้อมูลหมดอายุอัตโนมัติ)
+#   - Real-time counters/leaderboards
+#   - Ephemeral data (sessions, caches, carts)
+# ============================================================
+
+# เชื่อมต่อ: redis-cli -h localhost -p 6379
+
+# =====================================================
+# Exercise 3.1: จัดการ Session Data
+# Get/set session data
+# =====================================================
+
+# TODO: ดู session ของ user 1
+GET session:user:1
+
+# TODO: ดูว่า session ของ user 1 จะหมดอายุอีกกี่วินาที
+TTL session:user:1
+
+# TODO: อัปเดต session ของ user 1 (เพิ่ม cartCount เป็น 4)
+SET session:user:1 '{"userId":1,"username":"somchai","role":"customer","cartCount":4,"lastActive":"2025-03-20T12:30:00Z"}' EX 3600
+
+# TODO: สร้าง session ใหม่สำหรับ user 4 (naree)
+SET session:user:4 '{"userId":4,"username":"naree","role":"customer","cartCount":0,"lastActive":"2025-03-20T13:00:00Z"}' EX 3600
+
+# TODO: ลบ session ของ user 3 (logout)
+DEL session:user:3
+
+
+# =====================================================
+# Exercise 3.2: จัดการตะกร้าสินค้า
+# Manage shopping cart
+# =====================================================
+
+# TODO: ดูตะกร้าของ user 1
+HGETALL cart:user:1
+
+# TODO: เพิ่มสินค้า prod_004 จำนวน 1 ชิ้นลงตะกร้า user 1
+HSET cart:user:1 prod_004 1
+
+# TODO: เพิ่มจำนวน prod_001 ในตะกร้า user 1 อีก 1 ชิ้น
+HINCRBY cart:user:1 prod_001 1
+
+# TODO: ลบ prod_005 ออกจากตะกร้า user 1
+HDEL cart:user:1 prod_005
+
+# TODO: นับจำนวนรายการในตะกร้า user 1
+HLEN cart:user:1
+
+# TODO: ดูตะกร้า user 1 หลังแก้ไข
+HGETALL cart:user:1
+
+
+# =====================================================
+# Exercise 3.3: ติดตามสินค้าที่ดูล่าสุด
+# Track recently viewed products
+# =====================================================
+
+# TODO: ดูสินค้าที่ user 1 ดูล่าสุด 5 รายการ
+LRANGE recent:user:1 0 4
+
+# TODO: user 1 เพิ่งดูสินค้า prod_007 (เพิ่มเข้าหัว list)
+LPUSH recent:user:1 prod_007
+
+# TODO: จำกัดให้เก็บแค่ 10 รายการล่าสุด (ตัดท้ายออก)
+LTRIM recent:user:1 0 9
+
+# TODO: ดูสินค้าที่ user 1 ดูล่าสุดอีกครั้ง
+LRANGE recent:user:1 0 4
+
+# TODO: นับว่า user 1 มีรายการที่ดูทั้งหมดกี่รายการ
+LLEN recent:user:1
+
+
+# =====================================================
+# Exercise 3.4: สินค้ายอดนิยม (Trending Products)
+# Get trending products using sorted sets
+# =====================================================
+
+# TODO: ดู top 5 สินค้าที่มีคนดูมากที่สุด (มากไปน้อย)
+ZREVRANGE views:products 0 4 WITHSCORES
+
+# TODO: เพิ่ม view count ของ prod_005 อีก 10
+ZINCRBY views:products 10 prod_005
+
+# TODO: ดูอันดับ (rank) ของ prod_003 (0 = อันดับ 1)
+ZREVRANK views:products prod_003
+
+# TODO: ดู score (จำนวน views) ของ prod_001
+ZSCORE views:products prod_001
+
+# TODO: ดูสินค้าที่มี views ระหว่าง 100-200
+ZRANGEBYSCORE views:products 100 200 WITHSCORES
+
+# TODO: ดู popular search terms top 5
+ZREVRANGE search:popular 0 4 WITHSCORES
+
+
+# =====================================================
+# Exercise 3.5: Cache-Aside Pattern
+# Check cache -> miss -> (query DB) -> set cache
+# =====================================================
+
+# สมมติต้องการข้อมูล product prod_003
+
+# Step 1: ตรวจสอบ cache ก่อน
+GET cache:product:prod_003
+
+# Step 2a: ถ้า cache HIT -> ใช้ข้อมูลจาก cache ได้เลย (เร็วมาก!)
+#          (ข้อมูลอยู่แล้ว ไม่ต้องทำอะไร)
+
+# Step 2b: ถ้า cache MISS -> ต้อง query จาก MongoDB
+#          (สมมติว่า prod_006 ไม่มีใน cache)
+GET cache:product:prod_006
+# ผลลัพธ์: (nil) = cache MISS
+
+# Step 3: query จาก MongoDB (จะทำใน application code)
+#          db.products.findOne({ _id: "prod_006" })
+
+# Step 4: เก็บผลลัพธ์ลง cache พร้อมตั้ง TTL
+SET cache:product:prod_006 '{"name":"กางเกงยีนส์ Levi'\''s 501","price":3400,"stock":135,"category":"Fashion","rating":4.5}' EX 300
+
+# Step 5: ตรวจสอบว่า cache ถูกตั้งค่าแล้ว
+GET cache:product:prod_006
+TTL cache:product:prod_006
+
+
+# =====================================================
+# Exercise 3.6: Flash Sale & Rate Limiting
+# Time-based features
+# =====================================================
+
+# TODO: ดูข้อมูล flash sale ของ prod_001
+GET flashsale:prod_001
+
+# TODO: ดูว่า flash sale จะหมดอายุอีกกี่วินาที
+TTL flashsale:prod_001
+
+# TODO: จำลอง rate limiting - เพิ่ม counter ทุกครั้งที่ user 1 เรียก API
+INCR ratelimit:api:user:1
+
+# TODO: ตรวจสอบว่า user 1 เรียก API ไปกี่ครั้ง
+GET ratelimit:api:user:1
+
+# TODO: ดูว่า rate limit จะ reset อีกกี่วินาที
+TTL ratelimit:api:user:1
+
+# TODO: เพิ่มอีก 5 ครั้ง (จำลองว่า user เรียก API ถี่มาก)
+INCR ratelimit:api:user:1
+INCR ratelimit:api:user:1
+INCR ratelimit:api:user:1
+INCR ratelimit:api:user:1
+INCR ratelimit:api:user:1
+
+# ในโค้ดจริง จะตรวจสอบว่า:
+# ถ้า counter > 100 -> return 429 Too Many Requests
+GET ratelimit:api:user:1
+
+
+# =====================================================
+# คำถามชวนคิด (Think About It)
+# =====================================================
+# ทำไมข้อมูลเหล่านี้ถึงอยู่ใน Redis?
+#
+# 1. ความเร็ว (Speed):
+#    - Redis ทำงานบน RAM -> sub-millisecond response
+#    - Session lookup ต้องเร็วมาก (ทุก request ต้อง verify)
+#    - Product cache ลด load ที่ MongoDB
+#    - เหมาะกับข้อมูลที่ถูกอ่านบ่อยมาก
+#
+# 2. TTL (Time-To-Live):
+#    - Session หมดอายุอัตโนมัติ (1 ชั่วโมง)
+#    - Cache หมดอายุอัตโนมัติ (5 นาที)
+#    - Flash sale หมดอายุอัตโนมัติ (2 ชั่วโมง)
+#    - Rate limit reset อัตโนมัติ (1 นาที)
+#    - ไม่ต้องเขียน cron job มาลบข้อมูลเอง!
+#
+# 3. Data Structures:
+#    - String: sessions, cache, counters
+#    - Hash: shopping carts (field = productId, value = quantity)
+#    - List: recently viewed (LPUSH + LTRIM = bounded list)
+#    - Sorted Set: trending products, search suggestions
+#    - แต่ละ structure มี operations เฉพาะที่เหมาะกับ use case
+#
+# 4. Ephemeral Data (ข้อมูลชั่วคราว):
+#    - ข้อมูลเหล่านี้หายไปก็ไม่เป็นไร
+#    - Session หาย? -> user login ใหม่
+#    - Cache หาย? -> query จาก DB ใหม่
+#    - Cart หาย? -> user เพิ่มสินค้าใหม่
+#    - ต่างจากข้อมูลใน PostgreSQL ที่หายไม่ได้!
